@@ -630,6 +630,8 @@
   </style>
 </head>
 <body>
+  <!-- iPhoneタップ振動用スイッチ -->
+  <input id="hapticSwitch" type="checkbox" switch style="position:fixed;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
   <!-- エヴァWARNING風オーバーレイ -->
   <div class="warning-overlay" aria-hidden="true">
     <div class="warning-stripe-top"></div>
@@ -1096,6 +1098,9 @@
       // --- 操作ハンドラ ---
       function handleMainButtonPress() {
         ensureAudioContext();
+
+        const hapticSwitch = document.getElementById("hapticSwitch");
+        if (hapticSwitch) hapticSwitch.click();
 
         if (state.status === "idle") {
           state.turnCount = 1;
