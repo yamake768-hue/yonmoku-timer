@@ -4,16 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="立体四目タイマー">
+  <meta name="apple-mobile-web-app-title" content="立体四目">
+  <meta name="theme-color" content="#1f2937">
   <title>立体四目 ターン制タイマー</title>
   <style>
-    :root {
-      --bg-idle: #1f2937;
-      --bg-white: #d1d5db;
-      --bg-black: #111827;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    html, body {
+      margin: 0;
+      padding: 0;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background-color: var(--bg-idle);
+      color: #ffffff;
+      touch-action: manipulation;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     * {
@@ -26,9 +36,12 @@
     html, body {
       margin: 0;
       padding: 0;
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
       background-color: var(--bg-idle);
       color: #ffffff;
@@ -59,7 +72,7 @@
       justify-content: space-between;
       width: 100%;
       height: 100dvh;
-      padding: calc(10px + var(--safe-top)) 16px calc(12px + var(--safe-bottom));
+      padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(16px + var(--safe-left));
       z-index: 2;
     }
 
