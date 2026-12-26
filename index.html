@@ -632,9 +632,89 @@
     }
 
     .hidden-block { display: none; }
+
+    /* ターン判定用の蛍光緑ウネウネ帯（先手＝下段／後手＝上段） */
+    .turn-band {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 32px;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(0, 20, 8, 0.88) 0%, rgba(0, 45, 16, 0.72) 100%);
+      transition: opacity 0.2s ease;
+    }
+
+    .turn-band-top {
+      top: 0;
+      height: calc(30px + var(--safe-top));
+      padding-top: var(--safe-top);
+      border-bottom: 2px solid #39ff14;
+      box-shadow: 0 4px 24px 6px rgba(57, 255, 20, 0.72);
+    }
+
+    .turn-band-bottom {
+      bottom: 0;
+      height: calc(30px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      border-top: 2px solid #39ff14;
+      box-shadow: 0 -4px 24px 6px rgba(57, 255, 20, 0.72);
+    }
+
+    .turn-band.active {
+      opacity: 1;
+      animation: ecgGlowPulse 1.4s ease-in-out infinite;
+    }
+
+    .turn-band-wave {
+      width: 200%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 0 6px #39ff14) drop-shadow(0 0 12px #00ff66);
+      animation: ecgWaveFlow 1.1s linear infinite;
+    }
+
+    .turn-band-top .turn-band-wave {
+      animation-direction: reverse;
+    }
+
+    body.paused .turn-band.active,
+    body.paused .turn-band-wave {
+      animation-play-state: paused;
+    }
+
+    @keyframes ecgWaveFlow {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    @keyframes ecgGlowPulse {
+      0%, 100% { filter: brightness(1.05); }
+      50% { filter: brightness(1.3); }
+    }
   </style>
 </head>
 <body>
+  <!-- ターン判定用 蛍光緑ウネウネ帯（上段：後手／下段：先手） -->
+  <div id="turnBandTop" class="turn-band turn-band-top" aria-hidden="true">
+    <svg class="turn-band-wave" viewBox="0 0 800 40" preserveAspectRatio="none">
+      <path d="M0,20 Q25,4 50,20 T100,20 T150,20 T200,20 T250,20 T300,20 T350,20 T400,20 T450,20 T500,20 T550,20 T600,20 T650,20 T700,20 T750,20 T800,20"
+            fill="none" stroke="#39ff14" stroke-width="5" stroke-linecap="round" />
+      <path d="M0,20 Q25,36 50,20 T100,20 T150,20 T200,20 T250,20 T300,20 T350,20 T400,20 T450,20 T500,20 T550,20 T600,20 T650,20 T700,20 T750,20 T800,20"
+            fill="none" stroke="#b6ff9c" stroke-width="2" stroke-opacity="0.75" />
+    </svg>
+  </div>
+  <div id="turnBandBottom" class="turn-band turn-band-bottom" aria-hidden="true">
+    <svg class="turn-band-wave" viewBox="0 0 800 40" preserveAspectRatio="none">
+      <path d="M0,20 Q25,4 50,20 T100,20 T150,20 T200,20 T250,20 T300,20 T350,20 T400,20 T450,20 T500,20 T550,20 T600,20 T650,20 T700,20 T750,20 T800,20"
+            fill="none" stroke="#39ff14" stroke-width="5" stroke-linecap="round" />
+      <path d="M0,20 Q25,36 50,20 T100,20 T150,20 T200,20 T250,20 T300,20 T350,20 T400,20 T450,20 T500,20 T550,20 T600,20 T650,20 T700,20 T750,20 T800,20"
+            fill="none" stroke="#b6ff9c" stroke-width="2" stroke-opacity="0.75" />
+    </svg>
+  </div>
+
   <!-- エヴァWARNING風オーバーレイ -->
   <div class="warning-overlay" aria-hidden="true">
     <div class="warning-stripe-top"></div>
@@ -775,6 +855,20 @@
         </div>
       </div>
 
+      <!-- ターン発光帯 -->
+      <div class="setting-group">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">ターン発光帯（蛍光緑）</div>
+            <div class="setting-sub">先手は下段・後手は上段に動く帯を表示</div>
+          </div>
+          <label class="switch">
+            <input id="turnBandToggle" type="checkbox" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
       <button id="closeSettingsBtn" class="modal-close-btn" type="button">決定（閉じる）</button>
     </div>
   </div>
@@ -792,6 +886,7 @@
         p1Seconds: 15,
         p2Seconds: 5,
         mirrorEnabled: true,
+        turnBandEnabled: true,
         soundEnabled: true,
         soundType: "click", // "click" | "bell" | "electronic"
         remainingMs: 10000,
@@ -802,6 +897,8 @@
 
       // --- DOM要素 ---
       const body = document.body;
+      const turnBandTop = document.getElementById("turnBandTop");
+      const turnBandBottom = document.getElementById("turnBandBottom");
       const mirrorArea = document.getElementById("mirrorArea");
       const mirrorTurn = document.getElementById("mirrorTurn");
       const mirrorTime = document.getElementById("mirrorTime");
@@ -826,6 +923,7 @@
       const closeSettingsBtn = document.getElementById("closeSettingsBtn");
       const handicapToggle = document.getElementById("handicapToggle");
       const mirrorToggle = document.getElementById("mirrorToggle");
+      const turnBandToggle = document.getElementById("turnBandToggle");
       const commonTimeGroup = document.getElementById("commonTimeGroup");
       const handicapTimeGroup = document.getElementById("handicapTimeGroup");
       const commonTimeVal = document.getElementById("commonTimeVal");
@@ -1058,6 +1156,12 @@
         btnTimeDisplay.classList.remove("urgent");
 
         mirrorArea.classList.toggle("hidden", !state.mirrorEnabled);
+
+        const showTurnBand = state.turnBandEnabled && (state.status === "running" || state.status === "paused");
+        const isFirstPlayerTurn = state.currentPlayer === state.firstPlayer;
+        turnBandBottom.classList.toggle("active", showTurnBand && isFirstPlayerTurn);
+        turnBandTop.classList.toggle("active", showTurnBand && !isFirstPlayerTurn);
+
         firstPlayerBtn.classList.toggle("hidden", state.status !== "idle");
 
         turnCountLabel.textContent = `手数: ${state.turnCount}`;
@@ -1122,6 +1226,7 @@
       function updateSettingsUI() {
         handicapToggle.checked = state.handicap;
         mirrorToggle.checked = state.mirrorEnabled;
+        turnBandToggle.checked = state.turnBandEnabled;
         commonTimeGroup.classList.toggle("hidden-block", state.handicap);
         handicapTimeGroup.classList.toggle("hidden-block", !state.handicap);
         commonTimeVal.textContent = formatSecondsLabel(state.commonSeconds);
@@ -1291,6 +1396,11 @@
 
       mirrorToggle.addEventListener("change", () => {
         state.mirrorEnabled = mirrorToggle.checked;
+        updateUI();
+      });
+
+      turnBandToggle.addEventListener("change", () => {
+        state.turnBandEnabled = turnBandToggle.checked;
         updateUI();
       });
 
