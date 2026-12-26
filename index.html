@@ -576,6 +576,11 @@
       cursor: pointer;
     }
     .preset-btn:active { background: rgba(255, 255, 255, 0.25); }
+    .preset-btn.active {
+      background: #e5e7eb;
+      color: #111827;
+      border-color: #ffffff;
+    }
 
     /* トグルスイッチ */
     .switch {
@@ -630,8 +635,6 @@
   </style>
 </head>
 <body>
-  <!-- iPhoneタップ振動用スイッチ -->
-  <input id="hapticSwitch" type="checkbox" switch style="position:fixed;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
   <!-- エヴァWARNING風オーバーレイ -->
   <div class="warning-overlay" aria-hidden="true">
     <div class="warning-stripe-top"></div>
@@ -747,6 +750,17 @@
         </div>
       </div>
 
+      <!-- タップ音の種類 -->
+      <div class="setting-group">
+        <div class="setting-label">タップ音の種類</div>
+        <div class="setting-sub">ボタンで試聴・切替できます</div>
+        <div class="preset-row" id="soundTypeRow">
+          <button class="preset-btn active" data-sound="click" type="button">カッ（標準）</button>
+          <button class="preset-btn" data-sound="bell" type="button">ベル</button>
+          <button class="preset-btn" data-sound="electronic" type="button">電子音</button>
+        </div>
+      </div>
+
       <!-- 対面表示 -->
       <div class="setting-group">
         <div class="setting-row">
@@ -779,6 +793,7 @@
         p2Seconds: 5,
         mirrorEnabled: true,
         soundEnabled: true,
+        soundType: "click", // "click" | "bell" | "electronic"
         remainingMs: 10000,
         lastTickTime: 0,
         lastWholeSecond: 10,
@@ -834,27 +849,90 @@
         }
       }
 
-      // ターン切り替え音
+      // ターン切り替え音（設定に応じて3種類から再生）
       function playSwitchSound(nextPlayer) {
         if (!state.soundEnabled) return;
         ensureAudioContext();
         if (!audioCtx) return;
 
         const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(nextPlayer === 1 ? 587.33 : 659.25, now);
-        osc.frequency.exponentialRampToValueAtTime(nextPlayer === 1 ? 880 : 987.77, now + 0.09);
 
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.28, now + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        if (state.soundType === "click") {
+          // 1. 単調な「カッ」音（物理スイッチ・対局時計風）
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.025);
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
 
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.15);
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(2200, now);
+          filter.Q.setValueAtTime(1.8, now);
+
+          const noiseGain = audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(0.45, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(audioCtx.destination);
+          noise.start(now);
+
+          const osc = audioCtx.createOscillator();
+          const oscGain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(1350, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.02);
+
+          oscGain.gain.setValueAtTime(0.32, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+
+          osc.connect(oscGain);
+          oscGain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.025);
+
+        } else if (state.soundType === "bell") {
+          // 2. 柔らかいベル音（鉄琴・チャイム風）
+          const freqs = [783.99, 1567.98];
+          freqs.forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, now);
+
+            const peak = idx === 0 ? 0.26 : 0.07;
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(peak, now + 0.006);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (idx === 0 ? 0.26 : 0.14));
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.28);
+          });
+
+        } else {
+          // 3. 従来の電子音（ピ・ポ）
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(nextPlayer === 1 ? 587.33 : 659.25, now);
+          osc.frequency.exponentialRampToValueAtTime(nextPlayer === 1 ? 880 : 987.77, now + 0.09);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.28, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
       }
 
       // 残り3・2・1秒の予告ビープ音
@@ -969,6 +1047,10 @@
         return (clamped / 1000).toFixed(1);
       }
 
+      function formatSecondsLabel(sec) {
+        return sec === 60 ? "1分" : `${sec}秒`;
+      }
+
       // --- UI更新 ---
       function updateUI() {
         body.classList.remove("turn-white", "turn-black", "paused", "warning-active");
@@ -980,8 +1062,8 @@
 
         turnCountLabel.textContent = `手数: ${state.turnCount}`;
         ruleLabel.textContent = state.handicap
-          ? `白${state.p1Seconds}秒 / 黒${state.p2Seconds}秒`
-          : `1ターン ${state.commonSeconds}秒`;
+          ? `白${formatSecondsLabel(state.p1Seconds)} / 黒${formatSecondsLabel(state.p2Seconds)}`
+          : `1ターン ${formatSecondsLabel(state.commonSeconds)}`;
 
         soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
         soundText.textContent = state.soundEnabled ? "音 ON" : "音 OFF";
@@ -1042,9 +1124,12 @@
         mirrorToggle.checked = state.mirrorEnabled;
         commonTimeGroup.classList.toggle("hidden-block", state.handicap);
         handicapTimeGroup.classList.toggle("hidden-block", !state.handicap);
-        commonTimeVal.textContent = `${state.commonSeconds}秒`;
-        p1TimeVal.textContent = `${state.p1Seconds}秒`;
-        p2TimeVal.textContent = `${state.p2Seconds}秒`;
+        commonTimeVal.textContent = formatSecondsLabel(state.commonSeconds);
+        p1TimeVal.textContent = formatSecondsLabel(state.p1Seconds);
+        p2TimeVal.textContent = formatSecondsLabel(state.p2Seconds);
+        document.querySelectorAll("#soundTypeRow .preset-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.sound === state.soundType);
+        });
       }
 
       // --- タイマーループ ---
@@ -1098,9 +1183,6 @@
       // --- 操作ハンドラ ---
       function handleMainButtonPress() {
         ensureAudioContext();
-
-        const hapticSwitch = document.getElementById("hapticSwitch");
-        if (hapticSwitch) hapticSwitch.click();
 
         if (state.status === "idle") {
           state.turnCount = 1;
@@ -1227,10 +1309,20 @@
         });
       });
 
-      document.querySelectorAll(".preset-btn").forEach((btn) => {
+      // 秒数プリセット
+      document.querySelectorAll("#commonTimeGroup .preset-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.commonSeconds = Number(btn.dataset.val);
           updateSettingsUI();
+        });
+      });
+
+      // タップ音の種類切替（試聴あり）
+      document.querySelectorAll("#soundTypeRow .preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.soundType = btn.dataset.sound;
+          updateSettingsUI();
+          playSwitchSound(1);
         });
       });
 
