@@ -505,7 +505,7 @@
         0 4px 0 rgba(0, 0, 0, 0.55),
         0 6px 12px rgba(0, 0, 0, 0.3),
         inset 0 1px 1px rgba(255, 255, 255, 0.2);
-      transition: transform 0.06s ease, box-shadow 0.06s ease;
+      transition: transform 0.06s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
     }
 
     .ctrl-btn:active {
@@ -513,6 +513,20 @@
       box-shadow:
         0 1px 0 rgba(0, 0, 0, 0.55),
         0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    /* タイマー進行中かつ下段発光時はボタンを強く透過させ、背面の線を目立たせる */
+    body:not(.paused) #turnAuraBottom.active ~ .app .ctrl-btn {
+      background: rgba(0, 0, 0, 0.08);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: none;
+      opacity: 0.42;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+    }
+
+    body:not(.paused) #turnAuraBottom.active ~ .app .ctrl-btn:active {
+      opacity: 0.9;
+      background: rgba(0, 0, 0, 0.35);
     }
 
     .ctrl-icon {
