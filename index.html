@@ -58,16 +58,50 @@
       color: #ffffff;
     }
 
-    /* アプリ全体コンテナ */
-    .app {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+    /* ターン判定用の蛍光緑発光エリア（UIの背面に配置し境界をぼかす） */
+    .turn-aura {
+      position: fixed;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      overflow: hidden;
+      transition: opacity 0.35s ease;
+    }
+
+    .turn-aura.active {
+      opacity: 1;
+    }
+
+    .turn-aura-top {
+      top: 0;
+      height: calc(145px + var(--safe-top));
+      background: linear-gradient(
+        180deg,
+        rgba(0, 26, 10, 0.88) 0%,
+        rgba(0, 52, 20, 0.56) 36%,
+        rgba(34, 255, 85, 0.16) 70%,
+        rgba(0, 0, 0, 0) 100%
+      );
+    }
+
+    .turn-aura-bottom {
+      bottom: 0;
+      height: calc(145px + var(--safe-bottom));
+      background: linear-gradient(
+        0deg,
+        rgba(0, 26, 10, 0.88) 0%,
+        rgba(0, 52, 20, 0.56) 36%,
+        rgba(34, 255, 85, 0.16) 70%,
+        rgba(0, 0, 0, 0) 100%
+      );
+    }
+
+    .turn-aura-canvas {
       width: 100%;
-      height: 100dvh;
-      padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(16px + var(--safe-left));
-      z-index: 2;
+      height: 100%;
+      display: block;
     }
 
     /* エヴァWARNING風 ストライプ＆赤枠オーバーレイ */
@@ -113,21 +147,42 @@
       55% { opacity: 0.35; }
     }
 
+    /* アプリ全体コンテナ（発光エリアより前面に配置） */
+    .app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      height: 100dvh;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      z-index: 2;
+    }
+
     /* 対面表示エリア（180度回転） */
     .mirror-area {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      align-self: center;
+      min-width: min(58vw, 240px);
       transform: rotate(180deg);
-      padding: 8px 12px;
+      padding: 8px 28px;
       border-radius: 16px;
       background: rgba(0, 0, 0, 0.25);
       min-height: 74px;
     }
 
     body.turn-white .mirror-area {
-      background: rgba(0, 0, 0, 0.09);
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    /* 上段の発光オーラ点灯時は背景枠を透明化し、ラインを暗く・ぼかさない */
+    #turnAuraTop.active ~ .app .mirror-area {
+      background: transparent;
+      color: #ffffff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.85);
     }
 
     .mirror-area.hidden {
@@ -139,7 +194,7 @@
     .mirror-turn {
       font-size: clamp(0.95rem, 2.8vw, 1.2rem);
       font-weight: 700;
-      opacity: 0.85;
+      opacity: 0.9;
     }
 
     .mirror-time {
@@ -186,10 +241,10 @@
     /* 物理ボタンの外枠ベゼル（くぼみ土台） */
     .button-bezel {
       position: relative;
-      width: min(78vw, 43dvh, 360px);
-      height: min(78vw, 43dvh, 360px);
-      min-width: 224px;
-      min-height: 224px;
+      width: min(76vw, 42dvh, 355px);
+      height: min(76vw, 42dvh, 355px);
+      min-width: 220px;
+      min-height: 220px;
       padding: 14px;
       border-radius: 50%;
       background: linear-gradient(145deg, #4b5563 0%, #1f2937 48%, #090d16 100%);
@@ -437,7 +492,7 @@
       padding: 10px 8px;
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 16px;
-      background: linear-gradient(180deg, rgba(55, 65, 81, 0.9) 0%, rgba(17, 24, 39, 0.95) 100%);
+      background: linear-gradient(180deg, rgba(55, 65, 81, 0.88) 0%, rgba(17, 24, 39, 0.94) 100%);
       color: #ffffff;
       font-size: 0.88rem;
       font-weight: 700;
@@ -632,87 +687,15 @@
     }
 
     .hidden-block { display: none; }
-
-    /* ターン判定用の蛍光緑ウネウネ帯（先手＝下段／後手＝上段） */
-    .turn-band {
-      position: fixed;
-      left: 0;
-      right: 0;
-      height: 32px;
-      pointer-events: none;
-      z-index: 3;
-      opacity: 0;
-      overflow: hidden;
-      background: linear-gradient(180deg, rgba(0, 20, 8, 0.88) 0%, rgba(0, 45, 16, 0.72) 100%);
-      transition: opacity 0.2s ease;
-    }
-
-    .turn-band-top {
-      top: 0;
-      height: calc(30px + var(--safe-top));
-      padding-top: var(--safe-top);
-      border-bottom: 2px solid #39ff14;
-      box-shadow: 0 4px 24px 6px rgba(57, 255, 20, 0.72);
-    }
-
-    .turn-band-bottom {
-      bottom: 0;
-      height: calc(30px + var(--safe-bottom));
-      padding-bottom: var(--safe-bottom);
-      border-top: 2px solid #39ff14;
-      box-shadow: 0 -4px 24px 6px rgba(57, 255, 20, 0.72);
-    }
-
-    .turn-band.active {
-      opacity: 1;
-      animation: ecgGlowPulse 1.4s ease-in-out infinite;
-    }
-
-    .turn-band-wave {
-      width: 200%;
-      height: 100%;
-      display: block;
-      filter: drop-shadow(0 0 6px #39ff14) drop-shadow(0 0 12px #00ff66);
-      animation: ecgWaveFlow 1.1s linear infinite;
-    }
-
-    .turn-band-top .turn-band-wave {
-      animation-direction: reverse;
-    }
-
-    body.paused .turn-band.active,
-    body.paused .turn-band-wave {
-      animation-play-state: paused;
-    }
-
-    @keyframes ecgWaveFlow {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-
-    @keyframes ecgGlowPulse {
-      0%, 100% { filter: brightness(1.05); }
-      50% { filter: brightness(1.3); }
-    }
   </style>
 </head>
 <body>
-  <!-- ターン判定用 蛍光緑ウネウネ帯（上段：後手／下段：先手） -->
-  <div id="turnBandTop" class="turn-band turn-band-top" aria-hidden="true">
-    <svg class="turn-band-wave" viewBox="0 0 800 40" preserveAspectRatio="none">
-      <path d="M0,20 Q25,4 50,20 T100,20 T150,20 T200,20 T250,20 T300,20 T350,20 T400,20 T450,20 T500,20 T550,20 T600,20 T650,20 T700,20 T750,20 T800,20"
-            fill="none" stroke="#39ff14" stroke-width="5" stroke-linecap="round" />
-      <path d="M0,20 Q25,36 50,20 T100,20 T150,20 T200,20 T250,20 T300,20 T350,20 T400,20 T450,20 T500,20 T550,20 T600,20 T650,20 T700,20 T750,20 T800,20"
-            fill="none" stroke="#b6ff9c" stroke-width="2" stroke-opacity="0.75" />
-    </svg>
+  <!-- ターン判定用 蛍光緑発光オーラ＋動的波形（上段：後手／下段：先手） -->
+  <div id="turnAuraTop" class="turn-aura turn-aura-top" aria-hidden="true">
+    <canvas id="waveCanvasTop" class="turn-aura-canvas"></canvas>
   </div>
-  <div id="turnBandBottom" class="turn-band turn-band-bottom" aria-hidden="true">
-    <svg class="turn-band-wave" viewBox="0 0 800 40" preserveAspectRatio="none">
-      <path d="M0,20 Q25,4 50,20 T100,20 T150,20 T200,20 T250,20 T300,20 T350,20 T400,20 T450,20 T500,20 T550,20 T600,20 T650,20 T700,20 T750,20 T800,20"
-            fill="none" stroke="#39ff14" stroke-width="5" stroke-linecap="round" />
-      <path d="M0,20 Q25,36 50,20 T100,20 T150,20 T200,20 T250,20 T300,20 T350,20 T400,20 T450,20 T500,20 T550,20 T600,20 T650,20 T700,20 T750,20 T800,20"
-            fill="none" stroke="#b6ff9c" stroke-width="2" stroke-opacity="0.75" />
-    </svg>
+  <div id="turnAuraBottom" class="turn-aura turn-aura-bottom" aria-hidden="true">
+    <canvas id="waveCanvasBottom" class="turn-aura-canvas"></canvas>
   </div>
 
   <!-- エヴァWARNING風オーバーレイ -->
@@ -859,8 +842,8 @@
       <div class="setting-group">
         <div class="setting-row">
           <div>
-            <div class="setting-label">ターン発光帯（蛍光緑）</div>
-            <div class="setting-sub">先手は下段・後手は上段に動く帯を表示</div>
+            <div class="setting-label">ターン発光表示（蛍光緑）</div>
+            <div class="setting-sub">先手は下段・後手は上段に動く光を表示</div>
           </div>
           <label class="switch">
             <input id="turnBandToggle" type="checkbox" checked>
@@ -897,8 +880,10 @@
 
       // --- DOM要素 ---
       const body = document.body;
-      const turnBandTop = document.getElementById("turnBandTop");
-      const turnBandBottom = document.getElementById("turnBandBottom");
+      const turnAuraTop = document.getElementById("turnAuraTop");
+      const turnAuraBottom = document.getElementById("turnAuraBottom");
+      const waveCanvasTop = document.getElementById("waveCanvasTop");
+      const waveCanvasBottom = document.getElementById("waveCanvasBottom");
       const mirrorArea = document.getElementById("mirrorArea");
       const mirrorTurn = document.getElementById("mirrorTurn");
       const mirrorTime = document.getElementById("mirrorTime");
@@ -929,6 +914,188 @@
       const commonTimeVal = document.getElementById("commonTimeVal");
       const p1TimeVal = document.getElementById("p1TimeVal");
       const p2TimeVal = document.getElementById("p2TimeVal");
+
+      // --- 動的波形 Canvas（心電図パルス＋有機的干渉波） ---
+      const ctxTop = waveCanvasTop.getContext("2d");
+      const ctxBottom = waveCanvasBottom.getContext("2d");
+      let waveRafId = null;
+      let wavePhase = 0;
+      let lastWaveTime = 0;
+
+      function resizeWaveCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        [
+          { canvas: waveCanvasTop, container: turnAuraTop },
+          { canvas: waveCanvasBottom, container: turnAuraBottom }
+        ].forEach(({ canvas, container }) => {
+          const rect = container.getBoundingClientRect();
+          const w = Math.max(1, Math.floor(rect.width));
+          const h = Math.max(1, Math.floor(rect.height));
+          if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+          }
+        });
+      }
+
+      function drawOrganicWave(ctx, canvas, t, isTop) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = canvas.width / dpr;
+        const h = canvas.height / dpr;
+        if (w <= 1 || h <= 1) return;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        // 脈打つ環境オーロラ光（左右にゆっくり移動）
+        const glowX = w * (0.5 + 0.32 * Math.sin(t * 0.7 + (isTop ? 1.5 : 0)));
+        const glowY = isTop ? 0 : h;
+        const glowR = Math.max(w * 0.48, 180);
+        const radGrad = ctx.createRadialGradient(glowX, glowY, 6, glowX, glowY, glowR);
+        const pulseAlpha = 0.28 + 0.1 * Math.sin(t * 2.4);
+        radGrad.addColorStop(0, `rgba(57, 255, 20, ${pulseAlpha})`);
+        radGrad.addColorStop(0.55, `rgba(0, 230, 118, ${pulseAlpha * 0.38})`);
+        radGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = radGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 波形ベースライン位置（端寄りから中央に向かってゆらぐ）
+        const baseY = isTop ? h * 0.4 : h * 0.6;
+        const dir = isTop ? -1 : 1;
+
+        // 走る心電図パルス位置（周期的に端から端へ通過）
+        const cycle = (t * 0.42) % 1.35;
+        const pulsePos = isTop ? (1.15 - cycle) : (cycle - 0.15);
+
+        // 波形計算ヘルパー（複数周波数の干渉＋ECGスパイク）
+        function getWaveY(nx, layerOffset, ampScale) {
+          // 左右端を柔らかく収束させる包絡線
+          const edgeFade = Math.sin(Math.PI * nx);
+          const env = 0.25 + 0.75 * Math.pow(edgeFade, 0.55);
+
+          // 非整数比の3波合成で毎回形が変わる有機的なうねり
+          const w1 = Math.sin(nx * 10.5 + t * 2.3 * dir + layerOffset) * 7.5;
+          const w2 = Math.sin(nx * 19.3 - t * 3.1 * dir + layerOffset * 1.7) * 4.2;
+          const w3 = Math.sin(nx * 5.2 + t * 1.15 * dir + layerOffset * 0.5) * 6.0;
+
+          // 心電図風の鋭いQRSスパイク
+          const dist = (nx - pulsePos) * 14.5;
+          const ecg = -Math.sin(dist * 2.7) * Math.exp(-dist * dist * 1.35) * 28 * ampScale;
+
+          return baseY + (w1 + w2 + w3) * env * ampScale + ecg * edgeFade;
+        }
+
+        const step = Math.max(3, Math.floor(w / 110));
+
+        // 1. サブ波（エメラルドグリーンの柔らかいオーラ線）
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += step) {
+          const nx = x / w;
+          const y = getWaveY(nx, 2.1, 0.72);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(0, 255, 136, 0.42)";
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = "#00ff88";
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+
+        // 2. メイン波の外光（ネオングリーンの強いグロー）
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += step) {
+          const nx = x / w;
+          const y = getWaveY(nx, 0, 1.0);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(57, 255, 20, 0.85)";
+        ctx.lineWidth = 3.6;
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur = 18;
+        ctx.stroke();
+
+        // 3. メイン波の鋭い白緑の芯（レーザー感）
+        ctx.strokeStyle = "rgba(225, 255, 210, 0.95)";
+        ctx.lineWidth = 1.4;
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur = 6;
+        ctx.stroke();
+
+        // 4. パルス先端の光の粒（心電図モニターの輝点）
+        if (pulsePos >= 0.02 && pulsePos <= 0.98) {
+          const px = pulsePos * w;
+          const py = getWaveY(pulsePos, 0, 1.0);
+          const dotGrad = ctx.createRadialGradient(px, py, 1, px, py, 16);
+          dotGrad.addColorStop(0, "rgba(255, 255, 255, 1)");
+          dotGrad.addColorStop(0.35, "rgba(57, 255, 20, 0.85)");
+          dotGrad.addColorStop(1, "rgba(57, 255, 20, 0)");
+          ctx.fillStyle = dotGrad;
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.arc(px, py, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function waveLoop(now) {
+        const showAura = state.turnBandEnabled && (state.status === "running" || state.status === "paused");
+        if (!showAura) {
+          waveRafId = null;
+          return;
+        }
+
+        if (lastWaveTime === 0) lastWaveTime = now;
+        const dt = Math.min(0.05, (now - lastWaveTime) / 1000);
+        lastWaveTime = now;
+
+        if (state.status === "running") {
+          wavePhase += dt;
+        }
+
+        const isFirstPlayerTurn = state.currentPlayer === state.firstPlayer;
+        if (isFirstPlayerTurn) {
+          drawOrganicWave(ctxBottom, waveCanvasBottom, wavePhase, false);
+        } else {
+          drawOrganicWave(ctxTop, waveCanvasTop, wavePhase, true);
+        }
+
+        if (state.status === "running") {
+          waveRafId = requestAnimationFrame(waveLoop);
+        } else {
+          // paused時は1フレーム描画して静止
+          waveRafId = null;
+        }
+      }
+
+      function syncWaveAnimation() {
+        const showAura = state.turnBandEnabled && (state.status === "running" || state.status === "paused");
+        if (showAura) {
+          resizeWaveCanvases();
+          if (waveRafId === null) {
+            lastWaveTime = 0;
+            waveRafId = requestAnimationFrame(waveLoop);
+          }
+        } else if (waveRafId !== null) {
+          cancelAnimationFrame(waveRafId);
+          waveRafId = null;
+        }
+      }
+
+      window.addEventListener("resize", () => {
+        resizeWaveCanvases();
+        if (state.turnBandEnabled && (state.status === "running" || state.status === "paused")) {
+          const isFirstPlayerTurn = state.currentPlayer === state.firstPlayer;
+          if (isFirstPlayerTurn) {
+            drawOrganicWave(ctxBottom, waveCanvasBottom, wavePhase, false);
+          } else {
+            drawOrganicWave(ctxTop, waveCanvasTop, wavePhase, true);
+          }
+        }
+      });
 
       // --- Web Audio API（効果音＆エヴァWARNING風連続警報） ---
       let audioCtx = null;
@@ -1159,8 +1326,9 @@
 
         const showTurnBand = state.turnBandEnabled && (state.status === "running" || state.status === "paused");
         const isFirstPlayerTurn = state.currentPlayer === state.firstPlayer;
-        turnBandBottom.classList.toggle("active", showTurnBand && isFirstPlayerTurn);
-        turnBandTop.classList.toggle("active", showTurnBand && !isFirstPlayerTurn);
+        turnAuraBottom.classList.toggle("active", showTurnBand && isFirstPlayerTurn);
+        turnAuraTop.classList.toggle("active", showTurnBand && !isFirstPlayerTurn);
+        syncWaveAnimation();
 
         firstPlayerBtn.classList.toggle("hidden", state.status !== "idle");
 
@@ -1448,6 +1616,7 @@
       });
 
       // 初期化
+      resizeWaveCanvases();
       updateSettingsUI();
       updateUI();
     })();
