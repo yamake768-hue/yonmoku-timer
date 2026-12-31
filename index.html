@@ -33,7 +33,7 @@
       position: fixed;
       inset: 0;
       width: 100%;
-      height: 100dvh;
+      height: 100%;
       overflow: hidden;
       overscroll-behavior: none;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
@@ -89,6 +89,7 @@
     .turn-aura-bottom {
       bottom: 0;
       height: calc(145px + var(--safe-bottom));
+      overflow: visible;
       background: linear-gradient(
         0deg,
         rgba(0, 26, 10, 0.88) 0%,
@@ -96,6 +97,16 @@
         rgba(34, 255, 85, 0.16) 70%,
         rgba(0, 0, 0, 0) 100%
       );
+    }
+
+    .turn-aura-bottom::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      height: 80px;
+      background: rgba(0, 26, 10, 0.88);
     }
 
     .turn-aura-canvas {
@@ -154,7 +165,7 @@
       flex-direction: column;
       justify-content: space-between;
       width: 100%;
-      height: 100dvh;
+      height: 100%;
       padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
       z-index: 2;
     }
