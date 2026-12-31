@@ -27,13 +27,21 @@
       -webkit-user-select: none;
     }
 
-    html, body {
+    html {
       margin: 0;
       padding: 0;
-      position: fixed;
-      inset: 0;
       width: 100%;
       height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      min-height: 100%;
       overflow: hidden;
       overscroll-behavior: none;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
@@ -53,8 +61,21 @@
       color: #f9fafb;
     }
 
+    /* 下段発光時はbody背景に直接グラデーションを敷き、iOS最下端の余白を完全に防ぐ */
+    body.aura-bottom-active {
+      background-image: linear-gradient(
+        0deg,
+        rgba(0, 26, 10, 0.90) 0%,
+        rgba(0, 26, 10, 0.86) 9%,
+        rgba(0, 52, 20, 0.54) 17%,
+        rgba(34, 255, 85, 0.15) 24%,
+        rgba(0, 0, 0, 0) 31%
+      );
+    }
+
     body.warning-active {
       background-color: #1a0000;
+      background-image: none;
       color: #ffffff;
     }
 
@@ -86,27 +107,11 @@
       );
     }
 
+    /* 下段は背景をbody側で描画するため透明にし、動的波形のみ重ねる */
     .turn-aura-bottom {
       bottom: 0;
       height: calc(145px + var(--safe-bottom));
-      overflow: visible;
-      background: linear-gradient(
-        0deg,
-        rgba(0, 26, 10, 0.88) 0%,
-        rgba(0, 52, 20, 0.56) 36%,
-        rgba(34, 255, 85, 0.16) 70%,
-        rgba(0, 0, 0, 0) 100%
-      );
-    }
-
-    .turn-aura-bottom::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 100%;
-      height: 80px;
-      background: rgba(0, 26, 10, 0.88);
+      background: transparent;
     }
 
     .turn-aura-canvas {
@@ -165,8 +170,8 @@
       flex-direction: column;
       justify-content: space-between;
       width: 100%;
-      height: 100%;
-      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      height: 100dvh;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(16px + var(--safe-left));
       z-index: 2;
     }
 
@@ -489,18 +494,20 @@
 
     /* 下部コントロールバー */
     .controls {
+      position: relative;
+      z-index: 5;
       display: flex;
       justify-content: center;
       gap: 10px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       padding-top: 4px;
     }
 
     .ctrl-btn {
       flex: 1;
-      min-width: 72px;
+      min-width: 68px;
       max-width: 130px;
-      padding: 10px 8px;
+      padding: 10px 6px;
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 16px;
       background: linear-gradient(180deg, rgba(55, 65, 81, 0.88) 0%, rgba(17, 24, 39, 0.94) 100%);
@@ -527,7 +534,7 @@
     }
 
     /* タイマー進行中かつ下段発光時はボタンを強く透過させ、背面の線を目立たせる */
-    body:not(.paused) #turnAuraBottom.active ~ .app .ctrl-btn {
+    body:not(.paused).aura-bottom-active .ctrl-btn {
       background: rgba(0, 0, 0, 0.08);
       border-color: rgba(255, 255, 255, 0.16);
       box-shadow: none;
@@ -535,7 +542,7 @@
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
     }
 
-    body:not(.paused) #turnAuraBottom.active ~ .app .ctrl-btn:active {
+    body:not(.paused).aura-bottom-active .ctrl-btn:active {
       opacity: 0.9;
       background: rgba(0, 0, 0, 0.35);
     }
@@ -863,7 +870,7 @@
         </div>
       </div>
 
-      <!-- ターン発光帯 -->
+      <!-- ターン発光表示 -->
       <div class="setting-group">
         <div class="setting-row">
           <div>
@@ -940,6 +947,13 @@
       const p1TimeVal = document.getElementById("p1TimeVal");
       const p2TimeVal = document.getElementById("p2TimeVal");
 
+      // iOSの画面バウンス防止（設定モーダル内はスクロール許可）
+      document.addEventListener("touchmove", (e) => {
+        if (!settingsModal.classList.contains("open")) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
       // --- 動的波形 Canvas（心電図パルス＋有機的干渉波） ---
       const ctxTop = waveCanvasTop.getContext("2d");
       const ctxBottom = waveCanvasBottom.getContext("2d");
@@ -985,26 +999,20 @@
         ctx.fillStyle = radGrad;
         ctx.fillRect(0, 0, w, h);
 
-        // 波形ベースライン位置（端寄りから中央に向かってゆらぐ）
         const baseY = isTop ? h * 0.4 : h * 0.6;
         const dir = isTop ? -1 : 1;
 
-        // 走る心電図パルス位置（周期的に端から端へ通過）
         const cycle = (t * 0.42) % 1.35;
         const pulsePos = isTop ? (1.15 - cycle) : (cycle - 0.15);
 
-        // 波形計算ヘルパー（複数周波数の干渉＋ECGスパイク）
         function getWaveY(nx, layerOffset, ampScale) {
-          // 左右端を柔らかく収束させる包絡線
           const edgeFade = Math.sin(Math.PI * nx);
           const env = 0.25 + 0.75 * Math.pow(edgeFade, 0.55);
 
-          // 非整数比の3波合成で毎回形が変わる有機的なうねり
           const w1 = Math.sin(nx * 10.5 + t * 2.3 * dir + layerOffset) * 7.5;
           const w2 = Math.sin(nx * 19.3 - t * 3.1 * dir + layerOffset * 1.7) * 4.2;
           const w3 = Math.sin(nx * 5.2 + t * 1.15 * dir + layerOffset * 0.5) * 6.0;
 
-          // 心電図風の鋭いQRSスパイク
           const dist = (nx - pulsePos) * 14.5;
           const ecg = -Math.sin(dist * 2.7) * Math.exp(-dist * dist * 1.35) * 28 * ampScale;
 
@@ -1013,7 +1021,7 @@
 
         const step = Math.max(3, Math.floor(w / 110));
 
-        // 1. サブ波（エメラルドグリーンの柔らかいオーラ線）
+        // 1. サブ波
         ctx.beginPath();
         for (let x = 0; x <= w; x += step) {
           const nx = x / w;
@@ -1027,7 +1035,7 @@
         ctx.shadowBlur = 10;
         ctx.stroke();
 
-        // 2. メイン波の外光（ネオングリーンの強いグロー）
+        // 2. メイン波の外光
         ctx.beginPath();
         for (let x = 0; x <= w; x += step) {
           const nx = x / w;
@@ -1041,14 +1049,14 @@
         ctx.shadowBlur = 18;
         ctx.stroke();
 
-        // 3. メイン波の鋭い白緑の芯（レーザー感）
+        // 3. メイン波の白緑の芯
         ctx.strokeStyle = "rgba(225, 255, 210, 0.95)";
         ctx.lineWidth = 1.4;
         ctx.shadowColor = "#39ff14";
         ctx.shadowBlur = 6;
         ctx.stroke();
 
-        // 4. パルス先端の光の粒（心電図モニターの輝点）
+        // 4. パルス先端の光の粒
         if (pulsePos >= 0.02 && pulsePos <= 0.98) {
           const px = pulsePos * w;
           const py = getWaveY(pulsePos, 0, 1.0);
@@ -1091,7 +1099,6 @@
         if (state.status === "running") {
           waveRafId = requestAnimationFrame(waveLoop);
         } else {
-          // paused時は1フレーム描画して静止
           waveRafId = null;
         }
       }
@@ -1139,7 +1146,6 @@
         }
       }
 
-      // ターン切り替え音（設定に応じて3種類から再生）
       function playSwitchSound(nextPlayer) {
         if (!state.soundEnabled) return;
         ensureAudioContext();
@@ -1148,7 +1154,6 @@
         const now = audioCtx.currentTime;
 
         if (state.soundType === "click") {
-          // 1. 単調な「カッ」音（物理スイッチ・対局時計風）
           const bufferSize = Math.floor(audioCtx.sampleRate * 0.025);
           const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
           const data = noiseBuffer.getChannelData(0);
@@ -1187,7 +1192,6 @@
           osc.stop(now + 0.025);
 
         } else if (state.soundType === "bell") {
-          // 2. 柔らかいベル音（鉄琴・チャイム風）
           const freqs = [783.99, 1567.98];
           freqs.forEach((f, idx) => {
             const osc = audioCtx.createOscillator();
@@ -1207,7 +1211,6 @@
           });
 
         } else {
-          // 3. 従来の電子音（ピ・ポ）
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = "triangle";
@@ -1225,7 +1228,6 @@
         }
       }
 
-      // 残り3・2・1秒の予告ビープ音
       function playCountdownTick(sec) {
         if (!state.soundEnabled) return;
         ensureAudioContext();
@@ -1247,7 +1249,6 @@
         osc.stop(now + 0.11);
       }
 
-      // エヴァWARNING風の1回分の「ブーーッ！」音
       function playSingleEvaWarningPulse() {
         if (!state.soundEnabled) return;
         ensureAudioContext();
@@ -1343,7 +1344,7 @@
 
       // --- UI更新 ---
       function updateUI() {
-        body.classList.remove("turn-white", "turn-black", "paused", "warning-active");
+        body.classList.remove("turn-white", "turn-black", "paused", "warning-active", "aura-bottom-active");
         mainBtn.classList.remove("piece-white", "piece-black");
         btnTimeDisplay.classList.remove("urgent");
 
@@ -1351,8 +1352,12 @@
 
         const showTurnBand = state.turnBandEnabled && (state.status === "running" || state.status === "paused");
         const isFirstPlayerTurn = state.currentPlayer === state.firstPlayer;
-        turnAuraBottom.classList.toggle("active", showTurnBand && isFirstPlayerTurn);
-        turnAuraTop.classList.toggle("active", showTurnBand && !isFirstPlayerTurn);
+        const bottomActive = showTurnBand && isFirstPlayerTurn;
+        const topActive = showTurnBand && !isFirstPlayerTurn;
+
+        turnAuraBottom.classList.toggle("active", bottomActive);
+        turnAuraTop.classList.toggle("active", topActive);
+        body.classList.toggle("aura-bottom-active", bottomActive);
         syncWaveAnimation();
 
         firstPlayerBtn.classList.toggle("hidden", state.status !== "idle");
