@@ -32,6 +32,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      min-height: 100vh;
       overflow: hidden;
       overscroll-behavior: none;
       background-color: var(--bg-idle);
@@ -47,7 +48,8 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100dvh;
+      height: 100%;
+      min-height: 100vh;
       overflow: hidden;
       overscroll-behavior: none;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
@@ -93,25 +95,23 @@
       height: calc(145px + var(--safe-top));
       background: linear-gradient(
         180deg,
-        rgba(0, 26, 10, 0.88) 0%,
+        rgba(0, 26, 10, 0.90) 0%,
         rgba(0, 52, 20, 0.56) 36%,
         rgba(34, 255, 85, 0.16) 70%,
         rgba(0, 0, 0, 0) 100%
       );
     }
 
-    /* 下端より100px下まで突き抜けさせ、iOS最下部の隙間を物理的に塞ぐ */
     .turn-aura-bottom {
-      bottom: -100px;
-      height: calc(245px + var(--safe-bottom));
-      padding-bottom: 100px;
+      bottom: 0;
+      height: calc(170px + var(--safe-bottom));
       background: linear-gradient(
         0deg,
-        rgba(0, 26, 10, 0.94) 0px,
-        rgba(0, 26, 10, 0.90) 115px,
-        rgba(0, 52, 20, 0.56) 165px,
-        rgba(34, 255, 85, 0.16) 210px,
-        rgba(0, 0, 0, 0) 245px
+        rgba(0, 26, 10, 0.94) 0%,
+        rgba(0, 26, 10, 0.88) 26%,
+        rgba(0, 52, 20, 0.54) 52%,
+        rgba(34, 255, 85, 0.16) 76%,
+        rgba(0, 0, 0, 0) 100%
       );
     }
 
@@ -171,8 +171,13 @@
       flex-direction: column;
       justify-content: space-between;
       width: 100%;
-      height: 100dvh;
-      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      height: 100%;
+      min-height: 100vh;
+      padding:
+        calc(16px + var(--safe-top))
+        calc(16px + var(--safe-right))
+        max(44px, calc(24px + var(--safe-bottom)))
+        calc(16px + var(--safe-left));
       z-index: 2;
     }
 
@@ -195,7 +200,6 @@
       background: rgba(255, 255, 255, 0.45);
     }
 
-    /* 上段の発光オーラ点灯時は背景枠を透明化し、ラインを暗く・ぼかさない */
     #turnAuraTop.active ~ .app .mirror-area {
       background: transparent;
       color: #ffffff;
@@ -258,10 +262,10 @@
     /* 物理ボタンの外枠ベゼル（くぼみ土台） */
     .button-bezel {
       position: relative;
-      width: min(76vw, 42dvh, 355px);
-      height: min(76vw, 42dvh, 355px);
-      min-width: 220px;
-      min-height: 220px;
+      width: min(74vw, 40vh, 350px);
+      height: min(74vw, 40vh, 350px);
+      min-width: 216px;
+      min-height: 216px;
       padding: 14px;
       border-radius: 50%;
       background: linear-gradient(145deg, #4b5563 0%, #1f2937 48%, #090d16 100%);
@@ -310,7 +314,6 @@
       transition: transform 0.06s cubic-bezier(0.2, 0.8, 0.4, 1), box-shadow 0.06s ease, filter 0.15s ease;
     }
 
-    /* ボタン上部のアクリル光沢（スペキュラハイライト） */
     .main-button::before {
       content: "";
       position: absolute;
@@ -324,7 +327,6 @@
       z-index: 1;
     }
 
-    /* ボタン下部の反射リム */
     .main-button::after {
       content: "";
       position: absolute;
@@ -386,7 +388,6 @@
         inset 0 -4px 8px rgba(255, 255, 255, 0.08);
     }
 
-    /* 一時停止中 */
     body.paused .main-button {
       filter: brightness(0.75) saturate(0.8);
     }
@@ -572,7 +573,7 @@
     .modal {
       width: 100%;
       max-width: 420px;
-      max-height: 90dvh;
+      max-height: 86vh;
       overflow-y: auto;
       background: #1f2937;
       color: #ffffff;
@@ -792,7 +793,7 @@
   <!-- 設定モーダル -->
   <div id="settingsModal" class="modal-backdrop">
     <div class="modal">
-      <h2>⚙️ タイマー設定</h2>
+      <h2>⚙️ タイマー設定 (v2.1)</h2>
 
       <!-- ハンデ設定 -->
       <div class="setting-group">
@@ -986,7 +987,6 @@
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, w, h);
 
-        // 脈打つ環境オーロラ光（左右にゆっくり移動）
         const glowX = w * (0.5 + 0.32 * Math.sin(t * 0.7 + (isTop ? 1.5 : 0)));
         const glowY = isTop ? 0 : h;
         const glowR = Math.max(w * 0.48, 180);
@@ -998,7 +998,7 @@
         ctx.fillStyle = radGrad;
         ctx.fillRect(0, 0, w, h);
 
-        const baseY = isTop ? h * 0.4 : h * 0.6;
+        const baseY = isTop ? h * 0.4 : h * 0.56;
         const dir = isTop ? -1 : 1;
 
         const cycle = (t * 0.42) % 1.35;
@@ -1020,7 +1020,6 @@
 
         const step = Math.max(3, Math.floor(w / 110));
 
-        // 1. サブ波
         ctx.beginPath();
         for (let x = 0; x <= w; x += step) {
           const nx = x / w;
@@ -1034,7 +1033,6 @@
         ctx.shadowBlur = 10;
         ctx.stroke();
 
-        // 2. メイン波の外光
         ctx.beginPath();
         for (let x = 0; x <= w; x += step) {
           const nx = x / w;
@@ -1048,14 +1046,12 @@
         ctx.shadowBlur = 18;
         ctx.stroke();
 
-        // 3. メイン波の白緑の芯
         ctx.strokeStyle = "rgba(225, 255, 210, 0.95)";
         ctx.lineWidth = 1.4;
         ctx.shadowColor = "#39ff14";
         ctx.shadowBlur = 6;
         ctx.stroke();
 
-        // 4. パルス先端の光の粒
         if (pulsePos >= 0.02 && pulsePos <= 0.98) {
           const px = pulsePos * w;
           const py = getWaveY(pulsePos, 0, 1.0);
